@@ -111,6 +111,13 @@ static bool parse_header(struct uwsc_client *cl)
 
     frame->payloadlen = len & 0x7F;
 
+    /* RFC 6455, 5.5: a control frame has at most 125 bytes of payload,
+     * so it never uses an extended payload length */
+    if ((frame->opcode & 0x08) && frame->payloadlen > 125) {
+        uwsc_error(cl, UWSC_ERROR_INVALID_HEADER, "Control frame too large");
+        return false;
+    }
+
     cl->state = CLIENT_STATE_PARSE_MSG_PAYLEN;
     return true;
 }
@@ -173,12 +180,17 @@ static bool dispach_message(struct uwsc_client *cl)
 
     case UWSC_OP_CLOSE:
             if (cl->onclose) {
-                int code = buffer_pull_u16(&cl->rb);
-                char reason[128] = "";
+                int code = UWSC_CLOSE_STATUS_NO_STATUS;
+                /* at most 123 bytes (see parse_header()), NUL terminated */
+                char reason[126] = "";
 
-                frame->payloadlen -= 2;
-                buffer_pull(&cl->rb, reason, frame->payloadlen);
-                cl->onclose(cl, ntohs(code), reason);
+                /* RFC 6455, 5.5.1: a body starts with a 2 byte status code */
+                if (frame->payloadlen >= 2) {
+                    code = ntohs(buffer_pull_u16(&cl->rb));
+                    buffer_pull(&cl->rb, reason, frame->payloadlen - 2);
+                }
+                frame->payloadlen = 0;
+                cl->onclose(cl, code, reason);
             }
 
             uwsc_free(cl);
