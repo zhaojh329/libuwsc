@@ -139,11 +139,11 @@ static bool parse_paylen(struct uwsc_client *cl)
             return false;
         len = be64toh(buffer_pull_u64(rb));
         if (len > ULONG_MAX) {
+            /* uwsc_error() frees the client:  nothing may use it after */
             uwsc_error(cl, UWSC_ERROR_NOT_SUPPORT, "Payload too large");
-            uwsc_send_close(cl, UWSC_CLOSE_STATUS_MESSAGE_TOO_LARGE, "");
-        } else {
-            frame->payloadlen = len;
+            return false;
         }
+        frame->payloadlen = len;
         break;
     default:
         break;
