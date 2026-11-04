@@ -149,6 +149,12 @@ static bool parse_paylen(struct uwsc_client *cl)
         break;
     }
 
+    /* The whole payload is buffered before it is delivered:  limit it */
+    if (frame->payloadlen > UWSC_MAX_PAYLOAD_LEN) {
+        uwsc_error(cl, UWSC_ERROR_NOT_SUPPORT, "Payload too large");
+        return false;
+    }
+
     cl->state = CLIENT_STATE_PARSE_MSG_PAYLOAD;
 
     return true;
