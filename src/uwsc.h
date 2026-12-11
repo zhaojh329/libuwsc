@@ -33,6 +33,11 @@
 
 #define UWSC_MAX_CONNECT_TIME       5  /* second */
 
+/* The largest payload a frame may have:  a frame is buffered whole */
+#ifndef UWSC_MAX_PAYLOAD_LEN
+#define UWSC_MAX_PAYLOAD_LEN        (16 * 1024 * 1024)
+#endif
+
 #ifdef __cplusplus
 extern "C" {
 #endif
